@@ -31,7 +31,7 @@ A continuación se presenta la **Planeación detallada de la Iteración 1 (Prime
 
 **Duración de la iteración:** 1 semana (5 días hábiles de desarrollo + revisión y retrospectiva)
 
-**Cliente / Product Owner:** Docente Jose Antonio Bernal Lopez
+**Cliente / Product Owner:** Docente René Francisco Navarro Hernandez
 
 **Integrantes del equipo:**
 
