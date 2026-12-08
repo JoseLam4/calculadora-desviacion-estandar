@@ -1,0 +1,145 @@
+package com.estadistica;
+
+import com.estadistica.exception.DatosInvalidosException;
+import com.estadistica.model.ResultadoEstadistico;
+import com.estadistica.model.TipoCalculo;
+import com.estadistica.service.CalculadoraEstadistica;
+import com.estadistica.util.ValidadorDatos;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Suite de pruebas unitarias para la Calculadora de Desviación Estándar.
+ */
+public final class CalculadoraEstadisticaTest {
+
+  private static final double TOLERANCIA = 0.0001;
+
+  private static int ejecutadas = 0;
+  private static int fallidas = 0;
+
+  private CalculadoraEstadisticaTest() {
+    // Clase de pruebas; no debe instanciarse.
+  }
+
+  public static void main(String[] args) throws Exception {
+    probarParseoManual();
+    probarValidaciones();
+    probarCalculoDesviacionYResumen();
+
+    System.out.printf(
+        Locale.US,
+        "%nResumen de pruebas: %d/%d exitosas.%n",
+        ejecutadas - fallidas,
+        ejecutadas);
+    if (fallidas > 0) {
+      System.exit(1);
+    }
+  }
+
+  private static void probarParseoManual() throws DatosInvalidosException {
+    verificarDouble("HU-03: parsear entero", 42.0, ValidadorDatos.parsearNumero(" 42 "));
+    verificarDouble(
+        "HU-03: parsear decimal negativo", -2.75, ValidadorDatos.parsearNumero("-2.75"));
+    verificarExcepcion(
+        "HU-03: rechazar entrada no numérica", () -> ValidadorDatos.parsearNumero("abc"));
+    verificarExcepcion("HU-04: rechazar entrada vacía", () -> ValidadorDatos.parsearNumero("   "));
+  }
+
+  private static void probarValidaciones() {
+    verificarExcepcion(
+        "HU-04: rechazar lista vacía",
+        () -> ValidadorDatos.validarConjunto(List.of(), TipoCalculo.POBLACION));
+    verificarExcepcion(
+        "HU-04: rechazar muestra con 1 dato",
+        () -> ValidadorDatos.validarConjunto(List.of(15.0), TipoCalculo.MUESTRA));
+    verificarExcepcion(
+        "HU-04: rechazar valor NaN",
+        () -> ValidadorDatos.validarConjunto(List.of(10.0, Double.NaN), TipoCalculo.POBLACION));
+  }
+
+  private static void probarCalculoDesviacionYResumen() throws DatosInvalidosException {
+    List<Double> datos = List.of(10.0, 20.0, 30.0, 40.0, 50.0);
+
+    ResultadoEstadistico poblacion =
+        CalculadoraEstadistica.calcular(datos, TipoCalculo.POBLACION);
+    verificarEntero("HU-07: observaciones población", 5, poblacion.numeroObservaciones());
+    verificarDouble("HU-07: media población", 30.0, poblacion.media());
+    verificarDouble(
+        "HU-05/HU-06: desviación estándar población (N)",
+        14.1421,
+        poblacion.desviacionEstandar());
+
+    ResultadoEstadistico muestra = CalculadoraEstadistica.calcular(datos, TipoCalculo.MUESTRA);
+    verificarDouble(
+        "HU-05/HU-06: desviación estándar muestra (n-1)",
+        15.8114,
+        muestra.desviacionEstandar());
+
+    ResultadoEstadistico constantes =
+        CalculadoraEstadistica.calcular(List.of(5.0, 5.0, 5.0, 5.0), TipoCalculo.MUESTRA);
+    verificarDouble("HU-06: valores iguales -> desviación 0", 0.0, constantes.desviacionEstandar());
+
+    ResultadoEstadistico unDatoPoblacion =
+        CalculadoraEstadistica.calcular(List.of(42.0), TipoCalculo.POBLACION);
+    verificarDouble(
+        "HU-06: un solo dato en población -> desviación 0",
+        0.0,
+        unDatoPoblacion.desviacionEstandar());
+
+    String resumen = muestra.formatearResumen();
+    verificarCondicion(
+        "HU-07: resumen incluye observaciones, media y desviación",
+        resumen.contains("5") && resumen.contains("30.0000") && resumen.contains("15.8114"));
+  }
+
+  private static void verificarDouble(String nombre, double esperado, double obtenido) {
+    ejecutadas++;
+    if (Math.abs(esperado - obtenido) <= TOLERANCIA) {
+      System.out.println("[PASS] " + nombre);
+    } else {
+      fallidas++;
+      System.out.printf(
+          Locale.US, "[FAIL] %s | esperado: %.4f, obtenido: %.4f%n", nombre, esperado, obtenido);
+    }
+  }
+
+  private static void verificarEntero(String nombre, int esperado, int obtenido) {
+    ejecutadas++;
+    if (esperado == obtenido) {
+      System.out.println("[PASS] " + nombre);
+    } else {
+      fallidas++;
+      System.out.printf("[FAIL] %s | esperado: %d, obtenido: %d%n", nombre, esperado, obtenido);
+    }
+  }
+
+  private static void verificarCondicion(String nombre, boolean condicion) {
+    ejecutadas++;
+    if (condicion) {
+      System.out.println("[PASS] " + nombre);
+    } else {
+      fallidas++;
+      System.out.println("[FAIL] " + nombre);
+    }
+  }
+
+  @FunctionalInterface
+  private interface AccionConExcepcion {
+    void ejecutar() throws Exception;
+  }
+
+  private static void verificarExcepcion(String nombre, AccionConExcepcion accion) {
+    ejecutadas++;
+    try {
+      accion.ejecutar();
+      fallidas++;
+      System.out.println("[FAIL] " + nombre + " | no lanzó DatosInvalidosException");
+    } catch (DatosInvalidosException e) {
+      System.out.println("[PASS] " + nombre);
+    } catch (Exception e) {
+      fallidas++;
+      System.out.println("[FAIL] " + nombre + " | lanzó excepción inesperada: " + e);
+    }
+  }
+}
