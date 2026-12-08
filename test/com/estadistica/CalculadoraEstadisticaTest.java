@@ -1,10 +1,14 @@
 package com.estadistica;
 
 import com.estadistica.exception.DatosInvalidosException;
+import com.estadistica.model.DatosCsv;
+import com.estadistica.model.ResultadoCargaCsv;
 import com.estadistica.model.ResultadoEstadistico;
 import com.estadistica.model.TipoCalculo;
 import com.estadistica.service.CalculadoraEstadistica;
+import com.estadistica.service.LectorCsv;
 import com.estadistica.util.ValidadorDatos;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
@@ -26,6 +30,7 @@ public final class CalculadoraEstadisticaTest {
     probarParseoManual();
     probarValidaciones();
     probarCalculoDesviacionYResumen();
+    probarCargaYColumnasCsv();
 
     System.out.printf(
         Locale.US,
@@ -91,6 +96,50 @@ public final class CalculadoraEstadisticaTest {
     verificarCondicion(
         "HU-07: resumen incluye observaciones, media y desviación",
         resumen.contains("5") && resumen.contains("30.0000") && resumen.contains("15.8114"));
+  }
+
+  private static void probarCargaYColumnasCsv() throws DatosInvalidosException, IOException {
+    verificarExcepcion(
+        "HU-01: rechazar archivo sin extensión .csv",
+        () -> LectorCsv.cargarArchivo("datos/archivo.txt"));
+
+    DatosCsv csv = LectorCsv.cargarArchivo("datos/ejemplo_calificaciones.csv");
+    verificarEntero("HU-01/HU-02: detecta 4 columnas en CSV", 4, csv.getNumeroColumnas());
+    verificarCondicion(
+        "HU-02: identifica columna 1 ('Estudiante') como no numérica",
+        !LectorCsv.esColumnaNumerica(csv, 1));
+    verificarCondicion(
+        "HU-02: identifica columna 2 ('Parcial1') como numérica",
+        LectorCsv.esColumnaNumerica(csv, 2));
+
+    verificarExcepcion(
+        "HU-02: rechazar selección de columna de texto",
+        () -> LectorCsv.extraerColumnaNumerica(csv, 1));
+    verificarExcepcion(
+        "HU-02: rechazar columna fuera de rango",
+        () -> LectorCsv.extraerColumnaNumerica(csv, 9));
+
+    ResultadoCargaCsv parcial1 = LectorCsv.extraerColumnaNumerica(csv, 2);
+    verificarEntero("HU-01: extrae 6 valores válidos de Parcial1", 6, parcial1.valoresValidos().size());
+    verificarCondicion("HU-01: sin errores en Parcial1", !parcial1.tieneErrores());
+
+    ResultadoEstadistico resParcial1 =
+        CalculadoraEstadistica.calcular(parcial1.valoresValidos(), TipoCalculo.POBLACION);
+    verificarDouble("HU-06: media de Parcial1", 86.6667, resParcial1.media());
+    verificarDouble(
+        "HU-06: desviación estándar población de Parcial1", 6.2093, resParcial1.desviacionEstandar());
+
+    ResultadoCargaCsv parcial2 = LectorCsv.extraerColumnaNumerica(csv, 3);
+    verificarEntero("HU-09: extrae 4 valores válidos de Parcial2", 4, parcial2.valoresValidos().size());
+    verificarEntero("HU-09: reporta 2 registros inválidos en Parcial2", 2, parcial2.errores().size());
+    verificarCondicion(
+        "HU-09: mensaje señala línea 4 y valor 'N/A'",
+        parcial2.errores().get(0).contains("Línea 4")
+            && parcial2.errores().get(0).contains("N/A"));
+    verificarCondicion(
+        "HU-09: mensaje señala línea 7 y valor vacío",
+        parcial2.errores().get(1).contains("Línea 7")
+            && parcial2.errores().get(1).contains("vacío"));
   }
 
   private static void verificarDouble(String nombre, double esperado, double obtenido) {
