@@ -37,9 +37,7 @@ A continuación se presenta la **Planeación detallada de la Iteración 1 (Prime
 
 | Integrante | Rol o responsabilidad principal |
 | --- | --- |
-| Tirado Lam José Carlos (225213509) | Desarrollador XP (Driver / Navigator), diseño de pruebas TDD e integración en GitHub |
-| *[Integrante 2 — completar si aplica]* | Desarrollador XP (Driver / Navigator), validación y revisión de código |
-| *[Integrante 3 — completar si aplica]* | Desarrollador XP (Driver / Navigator), pruebas de aceptación y documentación |
+| Tirado Lam José Carlos (225213509) | Desarrollador XP (modalidad individual: diseño TDD, implementación, revisión de código, pruebas e integración en GitHub) |
 
 ---
 
@@ -346,8 +344,7 @@ Encapsular el resultado en un `record` de Java (`ResultadoEstadistico`) facilita
 
 | Pareja | Driver | Navigator | Historia / tarea |
 | --- | --- | --- | --- |
-| 1 | Tirado Lam José Carlos | *[Integrante 2]* | `HU-04`, `HU-05`, `HU-06` (Validación y motor de cálculo) |
-| 2 | *[Integrante 2]* | Tirado Lam José Carlos | `HU-03`, `HU-07` (Captura manual y presentación de resultados) |
+| 1 | Tirado Lam José Carlos | Revisión alternada en modalidad individual (checklists de estándares y pruebas) | `HU-03` a `HU-07` (Iteración 1: validación, cálculo, captura y resumen) |
 
 ### Frecuencia de cambio de roles
 
@@ -391,7 +388,7 @@ Durante la iteración el equipo utilizará los siguientes estándares (basados e
 
 # 10. Estrategia de control de versiones
 
-**Repositorio:** `https://github.com/JoseLam4/calculadora-desviacion-estandar` *(por crear al iniciar la Iteración 1)*
+**Repositorio:** `https://github.com/JoseLam4/calculadora-desviacion-estandar`
 
 **Rama principal:** `main` (siempre compilable y con pruebas en verde)
 
