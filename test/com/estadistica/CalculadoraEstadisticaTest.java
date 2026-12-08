@@ -4,6 +4,7 @@ import com.estadistica.exception.DatosInvalidosException;
 import com.estadistica.model.DatosCsv;
 import com.estadistica.model.ResultadoCargaCsv;
 import com.estadistica.model.ResultadoEstadistico;
+import com.estadistica.model.SesionAnalisis;
 import com.estadistica.model.TipoCalculo;
 import com.estadistica.service.CalculadoraEstadistica;
 import com.estadistica.service.LectorCsv;
@@ -31,6 +32,7 @@ public final class CalculadoraEstadisticaTest {
     probarValidaciones();
     probarCalculoDesviacionYResumen();
     probarCargaYColumnasCsv();
+    probarVistaPreviaYReinicioSesion();
 
     System.out.printf(
         Locale.US,
@@ -140,6 +142,36 @@ public final class CalculadoraEstadisticaTest {
         "HU-09: mensaje señala línea 7 y valor vacío",
         parcial2.errores().get(1).contains("Línea 7")
             && parcial2.errores().get(1).contains("vacío"));
+  }
+
+  private static void probarVistaPreviaYReinicioSesion()
+      throws DatosInvalidosException, IOException {
+    SesionAnalisis sesion = new SesionAnalisis();
+    sesion.cargarDesdeManual(List.of(10.0, 20.0, 30.0));
+    String vistaManual = sesion.formatearVistaPrevia();
+    verificarCondicion(
+        "HU-08: vista previa manual muestra origen y valores",
+        vistaManual.contains("Captura manual") && vistaManual.contains("[10, 20, 30]"));
+
+    DatosCsv csv = LectorCsv.cargarArchivo("datos/ejemplo_calificaciones.csv");
+    ResultadoCargaCsv carga = LectorCsv.extraerColumnaNumerica(csv, 2);
+    sesion.cargarDesdeCsv(csv.rutaArchivo(), carga);
+    String vistaCsv = sesion.formatearVistaPrevia();
+    verificarCondicion(
+        "HU-08: vista previa CSV muestra archivo y columna seleccionada",
+        vistaCsv.contains("ejemplo_calificaciones.csv") && vistaCsv.contains("Parcial1"));
+
+    sesion.calcular(TipoCalculo.MUESTRA);
+    verificarCondicion("HU-10: sesión guarda último resultado antes de limpiar",
+        sesion.getUltimoResultado() != null);
+
+    sesion.limpiar();
+    verificarCondicion(
+        "HU-10: limpiar reinicia datos, archivo, columna y resultado previo",
+        !sesion.tieneDatos()
+            && sesion.getArchivoCsv() == null
+            && sesion.getColumnaSeleccionada() == null
+            && sesion.getUltimoResultado() == null);
   }
 
   private static void verificarDouble(String nombre, double esperado, double obtenido) {
